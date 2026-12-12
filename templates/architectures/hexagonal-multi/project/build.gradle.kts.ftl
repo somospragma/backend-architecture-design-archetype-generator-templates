@@ -4,6 +4,7 @@ buildscript {
         constraints {
             classpath("com.google.guava:guava:${versions.libraries["guava"]}")
             classpath("org.jsoup:jsoup:${versions.libraries["jsoup"]}")
+            classpath("org.json:json:${versions.libraries["org-json"]}")
         }
     }
 }

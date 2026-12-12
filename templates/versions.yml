@@ -51,6 +51,7 @@ libraries:
   commons-io: "2.22.0"
   # Forced on the build classpath (buildscript): dependency-check brings older ones
   jsoup: "1.23.2"
+  org-json: "20260814"
 
 quality:
   jacoco-min-coverage: "0.85"
