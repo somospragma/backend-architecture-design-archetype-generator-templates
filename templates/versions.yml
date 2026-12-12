@@ -17,8 +17,8 @@ libraries:
   # Platform and build plugins (generated gradle/libs.versions.toml)
   spring-boot: "4.0.9"
   spring-dependency-management: "1.1.7"
-  sonarqube: "6.0.1.5171"
-  owasp-dependencycheck: "12.1.0"
+  sonarqube: "7.6.0.18749"
+  owasp-dependencycheck: "13.0.0"
   pitest: "1.19.0-rc.2"
   pitest-junit5: "1.2.1"
 
@@ -49,6 +49,9 @@ libraries:
   guava: "33.7.2-jre"
   scram: "3.4"
   commons-io: "2.22.0"
+  # Forced on the build classpath (buildscript): dependency-check brings older ones
+  jsoup: "1.23.2"
+  org-json: "20260814"
 
 quality:
   jacoco-min-coverage: "0.85"

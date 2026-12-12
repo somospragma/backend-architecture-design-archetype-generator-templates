@@ -1,8 +1,13 @@
 // Writes a gradle.lockfile per project with every resolved dependency, so
 // dependency scanners see the full tree (transitives included), not only what
-// the build files declare.
+// the build files declare. Build plugins (Spring Boot, Sonar, protobuf...) go
+// to buildscript-gradle.lockfile, which OSV-Scanner also reads.
 //
 //   ./gradlew --init-script lock-dependencies.init.gradle lockAllDependencies --write-locks
+// Build plugins resolve while the build script is evaluated: lock them first
+gradle.beforeProject { p ->
+    p.buildscript.dependencyLocking { lockAllConfigurations() }
+}
 allprojects {
     dependencyLocking { lockAllConfigurations() }
     def resolvable = configurations
