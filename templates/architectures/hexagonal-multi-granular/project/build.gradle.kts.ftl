@@ -1,3 +1,13 @@
+// Build plugins bring vulnerable transitive versions: force the fixed ones
+buildscript {
+    dependencies {
+        constraints {
+            classpath("com.google.guava:guava:${versions.libraries["guava"]}")
+            classpath("org.jsoup:jsoup:${versions.libraries["jsoup"]}")
+        }
+    }
+}
+
 plugins {
     id("java")
     jacoco
