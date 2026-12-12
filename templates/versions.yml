@@ -19,7 +19,7 @@ libraries:
   spring-dependency-management: "1.1.7"
   sonarqube: "7.6.0.18749"
   owasp-dependencycheck: "13.0.0"
-  pitest: "1.19.0"
+  pitest: "1.19.0-rc.2"
   pitest-junit5: "1.2.1"
 
   # Libraries outside the Spring Boot BOM
