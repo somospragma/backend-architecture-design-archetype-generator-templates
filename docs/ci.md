@@ -32,7 +32,7 @@ Lo que reciben los usuarios son los proyectos generados, así que se escanean co
 
 | Escaneo | Herramienta | Bloquea | Cuándo |
 |---|---|---|---|
-| Dependencias, árbol completo | OSV-Scanner sobre los lockfiles que escribe Gradle | CVSS ≥ `quality.owasp-fail-on-cvss` de `versions.yml` (hoy 7.0) | cada PR y cada lunes |
+| Dependencias, árbol completo | OSV-Scanner sobre los lockfiles que escribe Gradle, incluidos los plugins del build (`buildscript-gradle.lockfile`) | CVSS ≥ `quality.owasp-fail-on-cvss` de `versions.yml` (hoy 7.0) | cada PR y cada lunes |
 | Código | CodeQL `security-extended` | security-severity ≥ 7.0 | cada lunes |
 | Secretos | gitleaks sobre el proyecto | cualquier hallazgo | cada lunes |
 

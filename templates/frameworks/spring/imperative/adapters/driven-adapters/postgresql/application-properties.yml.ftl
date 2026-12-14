@@ -1,8 +1,10 @@
+# Credentials always come from the environment: never commit them.
+# DB_DDL_AUTO defaults to validate; set it to update only on a local database.
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/${projectName?lower_case}
-    username: postgres
-    password: postgres
+    url: ${r"${DB_URL:jdbc:postgresql://localhost:5432/"}${projectName?lower_case}}
+    username: ${r"${DB_USERNAME}"}
+    password: ${r"${DB_PASSWORD}"}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 10
@@ -13,15 +15,5 @@ spring:
       pool-name: ${projectName}HikariPool
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
-        format_sql: true
-        use_sql_comments: true
-
-logging:
-  level:
-    org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+      ddl-auto: ${r"${DB_DDL_AUTO:validate}"}
+    show-sql: false
