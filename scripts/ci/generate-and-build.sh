@@ -81,7 +81,15 @@ if [[ $failed -ne 0 ]]; then
   exit 1
 fi
 
-step entity gw generateEntity --name=Product --fields=name:String,price:Double
+# Plugins with DDD (1.2.0+) generate an aggregate in a bounded context, plus a
+# value object and a domain event; older ones (TEST_RELEASED_PLUGIN) an entity
+if gw help --task generateValueObject > "$logs/ddd-probe.log" 2>&1; then
+  step entity gw generateEntity --name=Product --fields=name:String,price:Double --context=catalog
+  step valueobject gw generateValueObject --name=Money --fields=amount:BigDecimal,currency:String --aggregate=Product
+  step event gw generateDomainEvent --name=ProductPriceChanged --fields=productId:String,price:Double --aggregate=Product
+else
+  step entity gw generateEntity --name=Product --fields=name:String,price:Double
+fi
 step usecase gw generateUseCase --name=CreateProduct --methods=execute:Product:product:Product
 
 input_adapter() {
