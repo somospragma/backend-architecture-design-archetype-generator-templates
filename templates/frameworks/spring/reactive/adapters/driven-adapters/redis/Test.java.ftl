@@ -38,7 +38,7 @@ class ${adapterName}RedisAdapterTest {
   @Test
   void save_shouldSaveEntityToRedis() {
     // Given
-    ${entityName} entity = new ${entityName}();
+    ${entityName} entity = <#if aggregate!false>new ${entityName}(${sampleId}<#list aggregateFields as f>, ${f.defaultValue}</#list>)<#else>new ${entityName}()</#if>;
     // TODO: Set entity properties
     
     when(valueOperations.set(anyString(), any(), any())).thenReturn(Mono.just(true));
@@ -53,7 +53,7 @@ class ${adapterName}RedisAdapterTest {
   void findById_shouldReturnEntityFromRedis() {
     // Given
     String id = "test-id";
-    ${entityName} entity = new ${entityName}();
+    ${entityName} entity = <#if aggregate!false>new ${entityName}(${sampleId}<#list aggregateFields as f>, ${f.defaultValue}</#list>)<#else>new ${entityName}()</#if>;
     // TODO: Set entity properties
     
     when(valueOperations.get(anyString())).thenReturn(Mono.just(entity));

@@ -38,7 +38,7 @@ class ${adapterName}AdapterTest {
     @Test
     void save_shouldSaveEntityToPostgreSQL() {
         // Given
-        ${entityName} domain = new ${entityName}();
+        ${entityName} domain = <#if aggregate!false>new ${entityName}(${sampleId}<#list aggregateFields as f>, ${f.defaultValue}</#list>)<#else>new ${entityName}()</#if>;
         ${entityName}Entity entity = new ${entityName}Entity();
 
         when(mapper.toEntity(any())).thenReturn(entity);
@@ -56,7 +56,7 @@ class ${adapterName}AdapterTest {
         // Given
         String id = "test-id";
         ${entityName}Entity entity = new ${entityName}Entity();
-        ${entityName} domain = new ${entityName}();
+        ${entityName} domain = <#if aggregate!false>new ${entityName}(${sampleId}<#list aggregateFields as f>, ${f.defaultValue}</#list>)<#else>new ${entityName}()</#if>;
 
         when(repository.findById(anyString())).thenReturn(Mono.just(entity));
         when(mapper.toDomain(any())).thenReturn(domain);
@@ -71,7 +71,7 @@ class ${adapterName}AdapterTest {
     void findAll_shouldReturnAllEntities() {
         // Given
         ${entityName}Entity entity = new ${entityName}Entity();
-        ${entityName} domain = new ${entityName}();
+        ${entityName} domain = <#if aggregate!false>new ${entityName}(${sampleId}<#list aggregateFields as f>, ${f.defaultValue}</#list>)<#else>new ${entityName}()</#if>;
 
         when(repository.findAll()).thenReturn(Flux.just(entity));
         when(mapper.toDomain(any())).thenReturn(domain);

@@ -135,6 +135,30 @@ templates:
   cache: false
 ```
 
+## 🧩 Dominio DDD
+
+Desde el plugin 1.2.0, `generateEntity` genera un agregado con las plantillas de `templates/common/domain/ddd/`:
+
+| Plantilla | Genera |
+|---|---|
+| `AggregateRoot`, `DomainEvent`, `DomainException` | El núcleo compartido, en `domain.model.shared` |
+| `Aggregate.java.ftl` | La raíz del agregado, en `domain.model.<contexto>.<agregado>` |
+| `CreatedEvent.java.ftl` | El evento de creación del agregado |
+| `ValueObject.java.ftl` | Un value object (`generateValueObject`) |
+| `DomainEventRecord.java.ftl` | Un evento de dominio (`generateDomainEvent`) |
+
+`common/tests/architecture/DddRulesTest.java.ftl` verifica las reglas DDD en cada arquitectura. Solo aplica a los subpaquetes de `domain.model`, así que los proyectos con entidades anteriores a 1.2.0 no se ven afectados.
+
+**En un adaptador nuevo:** si un test construye el modelo de dominio, usa el agregado cuando `aggregate` es `true`:
+
+```
+<#if aggregate!false>new ${entityName}(${sampleId}<#list aggregateFields as f>, ${f.defaultValue}</#list>)<#else>new ${entityName}()</#if>
+```
+
+`modelPackage` ya apunta al paquete del agregado, y los mappers MapStruct lo reconstruyen por su constructor público.
+
+El diseño completo (DDD, BIAN e ISO 20022) está en el [repositorio core](https://github.com/somospragma/backend-architecture-design-archetype-generator-core/blob/main/docs/design/ddd-bian-iso20022.md).
+
 ## 🤝 Contribuir
 
 ### Agregar un Nuevo Adaptador

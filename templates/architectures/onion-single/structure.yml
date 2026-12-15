@@ -67,6 +67,10 @@ staticFiles:
     destination: "src/test/java/{basePackage}/architecture/DomainPurityTest.java"
     description: "Framework-free domain and use cases (all architectures)"
 
+  - source: "/common/tests/architecture/DddRulesTest.java.ftl"
+    destination: "src/test/java/{basePackage}/architecture/DddRulesTest.java"
+    description: "DDD: isolated contexts and aggregates, no setters, immutable value objects (all architectures)"
+
   - source: "/common/tests/architecture/AdapterRulesTest.java.ftl"
     destination: "src/test/java/{basePackage}/architecture/AdapterRulesTest.java"
     description: "Adapter isolation and domain interfaces (all architectures)"
