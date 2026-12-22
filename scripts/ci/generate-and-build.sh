@@ -72,7 +72,10 @@ step() {
   fi
 }
 
-gw() { (cd "$project" && ./gradlew --console=plain --no-daemon "$@"); }
+# GENERATE_DAEMON=1 reuses a Gradle daemon between steps: much faster on a laptop
+daemon=--no-daemon
+[[ -n ${GENERATE_DAEMON:-} ]] && daemon=-Dorg.gradle.daemon.idletimeout=60000
+gw() { (cd "$project" && ./gradlew --console=plain "$daemon" "$@"); }
 
 # Every optional standard, all together, when the plugin supports them (1.3.0+)
 standards=$(sed -n 's/^ *- name: *"\{0,1\}\([a-z0-9-]*\).*/\1/p' "$templates/standards/index.yml" 2>/dev/null | paste -sd, -)
@@ -88,6 +91,10 @@ if [[ $failed -ne 0 ]]; then
   echo "$name init=FAIL"
   exit 1
 fi
+
+# The project must keep using the plugin under test, not another version
+uses_plugin() { grep -F "co.com.pragma.archetype-generator\") version \"$plugin_version\"" "$project/build.gradle.kts"; }
+step version uses_plugin
 
 # Plugins with DDD (1.2.0+) generate an aggregate in a bounded context, plus a
 # value object and a domain event; older ones (TEST_RELEASED_PLUGIN) an entity
@@ -124,6 +131,38 @@ fi
 # Quality gates of the generated project that need network or take minutes are
 # covered by their own jobs, not here.
 step build gw build -x pitest -x dependencyCheckAnalyze
+
+# Compiling is not enough: start the application and call it. Only the REST
+# project can start alone; the other adapters need a database or a broker.
+expect() {
+  local want=$1 url=$2 got
+  got=$(curl -s -o /dev/null -w '%{http_code}' "$url") || true
+  echo "$url -> $got (expected $want)"
+  [[ $got == "$want" ]]
+}
+starts() {
+  local jar pid port=${RUN_PORT:-18080} ready="" status=0
+  jar=$(find "$project" -path '*/build/libs/*' -name '*.jar' ! -name '*-plain.jar' -size +5M | head -n 1)
+  [[ -n $jar ]] || { echo "No executable jar"; return 1; }
+  java -jar "$jar" --server.port="$port" &
+  pid=$!
+  for _ in $(seq 60); do
+    if curl -s -o /dev/null "localhost:$port/actuator/health"; then ready=1; break; fi
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1
+  done
+  if [[ -n $ready ]]; then
+    expect 200 "localhost:$port/actuator/health" || status=1
+    expect 404 "localhost:$port/this-route-does-not-exist" || status=1
+  else
+    echo "The application did not start"
+    status=1
+  fi
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+  return $status
+}
+if [[ $only == in:rest && $failed -eq 0 ]]; then step start starts; fi
 
 echo "$name ${results[*]}"
 if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then

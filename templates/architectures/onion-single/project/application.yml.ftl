@@ -21,7 +21,7 @@ logging:
     ${basePackage}: DEBUG
   structured:
     format:
-      console: logfmt
+      console: logstash
   pattern:
     correlation: "[${r"${spring.application.name:}"},${r"${traceId:-}"},${r"${spanId:-}"}] "
 
