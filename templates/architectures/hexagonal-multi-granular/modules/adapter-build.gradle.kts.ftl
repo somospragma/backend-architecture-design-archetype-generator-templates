@@ -15,6 +15,10 @@ dependencyManagement {
 dependencies {
     implementation(project(":model"))
     implementation(project(":ports"))
+<#if (standards![])?has_content>
+    // Optional standards (anti-corruption layer) live in helpers
+    implementation(project(":helpers"))
+</#if>
 
     // Baseline every adapter compiles against
     implementation("org.springframework.boot:spring-boot-starter")

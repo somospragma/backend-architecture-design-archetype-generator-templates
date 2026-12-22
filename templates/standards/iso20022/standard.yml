@@ -1,0 +1,65 @@
+# ISO 20022. The domain gets business value objects with the rules of the
+# standard; the messages and the library that reads and writes them stay in
+# infrastructure, so replacing the library does not touch the domain.
+#
+# Value objects go directly in domain.model.shared: DddRulesTest lets every
+# aggregate use that package, but not a package inside it.
+files:
+  - source: domain/Money.java.ftl
+    layer: domain
+    package: shared
+  - source: domain/AccountId.java.ftl
+    layer: domain
+    package: shared
+  - source: domain/Iban.java.ftl
+    layer: domain
+    package: shared
+  - source: domain/DomesticAccount.java.ftl
+    layer: domain
+    package: shared
+  - source: domain/Bic.java.ftl
+    layer: domain
+    package: shared
+
+  - source: infrastructure/CreditTransfer.java.ftl
+    layer: infrastructure
+    package: iso20022
+  - source: infrastructure/CreditTransferMessage.java.ftl
+    layer: infrastructure
+    package: iso20022
+  - source: infrastructure/CustomerCreditTransferMapper.java.ftl
+    layer: infrastructure
+    package: iso20022
+  - source: infrastructure/InterbankCreditTransferMapper.java.ftl
+    layer: infrastructure
+    package: iso20022
+  - source: infrastructure/Iso20022Elements.java.ftl
+    layer: infrastructure
+    package: iso20022
+  - source: infrastructure/InvalidIso20022MessageException.java.ftl
+    layer: infrastructure
+    package: iso20022
+
+  - source: test/Iso20022ValueObjectsTest.java.ftl
+    layer: test
+    package: iso20022
+  - source: test/CreditTransferMappersTest.java.ftl
+    layer: test
+    package: iso20022
+  - source: test/Iso20022IsolationTest.java.ftl
+    layer: test
+    package: architecture
+
+dependencies:
+  # Apache 2.0. Brings every message of the standard (about 57 MB)
+  - layer: infrastructure
+    group: com.prowidesoftware
+    artifact: pw-iso20022
+    versionRef: prowide-iso20022
+    # Repackages the JAXB that Spring Boot manages and Hibernate also brings:
+    # both have a jaxb-core.jar and bootJar fails with the two of them
+    excludeGroups: [com.sun.xml.bind]
+  - layer: infrastructure
+    group: org.glassfish.jaxb
+    artifact: jaxb-runtime
+    versionRef: glassfish-jaxb

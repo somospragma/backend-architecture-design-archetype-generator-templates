@@ -34,6 +34,7 @@ class DomainPurityTest {
         "io.grpc..",
         "com.google.protobuf..",
         "graphql..",
+        "com.prowidesoftware..",
 <#if !(isReactive!false)>
         // Imperative project: reactive types have no place in business logic
         "reactor..",

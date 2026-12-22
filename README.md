@@ -161,7 +161,7 @@ El diseño completo (DDD, BIAN e ISO 20022) está en el [repositorio core](https
 
 ## 🏦 Estándares opcionales
 
-DDD va siempre; los estándares (ISO 20022, BIAN) son opcionales e independientes entre sí. Desde el plugin 1.3.0 cada uno vive en `templates/standards/<nombre>/` y se ofrece si está en `templates/standards/index.yml`. Hoy la lista está vacía: el mecanismo está listo y los estándares llegan en las siguientes fases del [diseño](https://github.com/somospragma/backend-architecture-design-archetype-generator-core/blob/main/docs/design/ddd-bian-iso20022.md).
+DDD va siempre; los estándares (ISO 20022, BIAN) son opcionales e independientes entre sí. Desde el plugin 1.3.0 cada uno vive en `templates/standards/<nombre>/` y se ofrece si está en `templates/standards/index.yml`. Disponible: `iso20022` ([guía](https://github.com/somospragma/backend-architecture-design-archetype-generator-core/blob/main/docs/iso20022.md)). BIAN llega en la siguiente fase del [diseño](https://github.com/somospragma/backend-architecture-design-archetype-generator-core/blob/main/docs/design/ddd-bian-iso20022.md).
 
 Un estándar se define en su `standard.yml`:
 
@@ -169,13 +169,16 @@ Un estándar se define en su `standard.yml`:
 files:
   - source: domain/Iban.java.ftl      # relativo a standards/<nombre>/
     layer: domain                     # domain, infrastructure o test
-    package: shared.iso20022          # opcional, debajo del paquete de la capa
+    package: shared                   # opcional, debajo del paquete de la capa
 dependencies:
   - layer: infrastructure             # infrastructure o test, nunca domain
     group: com.example
     artifact: messages
     versionRef: messages              # alias de versions.yml; sin él, la versión la da un BOM
+    excludeGroups: [com.other]        # opcional: grupos transitivos que no se quieren
 ```
+
+Los value objects que deban usar los agregados van directamente en `shared`: `DddRulesTest` no les permite usar un paquete dentro de él.
 
 El plugin ubica cada capa según la arquitectura del proyecto:
 

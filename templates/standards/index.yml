@@ -2,6 +2,6 @@
 # (1.3.0+) offers exactly these: listStandards, initCleanArch --standards=...
 # and addStandard. Adding one is: create standards/<name>/ (standard.yml +
 # templates) and list it here with its name and description.
-#
-# Empty until the first one ships: ISO 20022, then BIAN v14.
-standards: []
+standards:
+  - name: iso20022
+    description: "ISO 20022 credit transfers (pain.001, pacs.008) behind an anti-corruption layer"

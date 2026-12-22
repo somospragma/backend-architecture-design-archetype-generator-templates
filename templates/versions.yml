@@ -32,6 +32,11 @@ libraries:
   jacoco: "0.8.12"
   quarkus: "3.6.4"
 
+  # Optional standards
+  prowide-iso20022: "SRU2025-10.4.2"
+  # Same as the Spring Boot BOM, for modules without it
+  glassfish-jaxb: "4.0.9"
+
   # Adapters
   grpc: "1.85.1"
   grpc-spring-boot: "2.15.0.RELEASE"
