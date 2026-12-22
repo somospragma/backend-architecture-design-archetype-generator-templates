@@ -7,6 +7,8 @@
 - every staticFiles source of every architecture exists, for each framework and
   paradigm it can be generated with
 - every adapter listed in an index.json has a folder with metadata.yml
+- every standard listed in standards/index.yml has a standard.yml whose files
+  exist, with valid layers and declared versions
 - no file is a symbolic link: the plugin downloads the templates as a GitHub
   archive, which keeps a symlink as a text file with the target path
 
@@ -78,6 +80,25 @@ for index_json in root.glob("frameworks/*/*/adapters/*/index.json"):
         if not (index_json.parent / adapter["name"] / "metadata.yml").is_file():
             errors.append(f"{index_json}: adapter {adapter['name']} has no metadata.yml")
 
+versions = (load_yaml(root / "versions.yml") or {}).get("libraries", {})
+standards = (load_yaml(root / "standards" / "index.yml") or {}).get("standards") or []
+for standard in standards:
+    folder = root / "standards" / standard["name"]
+    definition = load_yaml(folder / "standard.yml")
+    if definition is None:
+        errors.append(f"{folder}: listed in standards/index.yml but has no valid standard.yml")
+        continue
+    for file in definition.get("files") or []:
+        if file.get("layer") not in ("domain", "infrastructure", "test"):
+            errors.append(f"{folder}/standard.yml: {file.get('source')} needs layer domain, infrastructure or test")
+        if not (folder / str(file.get("source"))).is_file():
+            errors.append(f"{folder}/standard.yml: {file.get('source')} not found")
+    for dependency in definition.get("dependencies") or []:
+        if dependency.get("layer") not in ("infrastructure", "test"):
+            errors.append(f"{folder}/standard.yml: {dependency.get('artifact')} needs layer infrastructure or test")
+        if "versionRef" in dependency and dependency["versionRef"] not in versions:
+            errors.append(f"{folder}/standard.yml: versionRef {dependency['versionRef']} is not in versions.yml")
+
 for path in root.rglob("*"):
     if path.is_symlink():
         errors.append(f"{path}: symbolic link; copy the file instead")
@@ -85,5 +106,5 @@ for path in root.rglob("*"):
 for e in sorted(set(errors)):
     print(f"::error::{e}")
 print(f"{len(targets)} framework/paradigm targets, {len(index.get('architectures', []))} architectures, "
-      f"{len(set(errors))} errors")
+      f"{len(standards)} standards, {len(set(errors))} errors")
 sys.exit(1 if errors else 0)

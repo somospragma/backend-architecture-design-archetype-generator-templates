@@ -74,8 +74,16 @@ step() {
 
 gw() { (cd "$project" && ./gradlew --console=plain --no-daemon "$@"); }
 
+# Every optional standard, all together, when the plugin supports them (1.3.0+)
+standards=$(sed -n 's/^ *- name: *"\{0,1\}\([a-z0-9-]*\).*/\1/p' "$templates/standards/index.yml" 2>/dev/null | paste -sd, -)
+if [[ -n $standards ]] && ! gradle -p "$project" --console=plain --no-daemon help --task listStandards \
+  > "$logs/standards-probe.log" 2>&1; then
+  standards=""
+fi
+
 step init gradle -p "$project" --console=plain --no-daemon initCleanArch \
-  --package=com.pragma.ci --architecture="$architecture" --paradigm="$paradigm" --framework="$framework"
+  --package=com.pragma.ci --architecture="$architecture" --paradigm="$paradigm" --framework="$framework" \
+  ${standards:+--standards="$standards"}
 if [[ $failed -ne 0 ]]; then
   echo "$name init=FAIL"
   exit 1
