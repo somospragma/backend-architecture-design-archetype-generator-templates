@@ -1,5 +1,24 @@
 package ${packageName};
 
+<#if operations??>
+<#list operationImports as import>
+import ${import};
+</#list>
+<#if operationImports?has_content>
+
+</#if>
+/**
+ * Input port for ${useCaseName}.
+ * Defines the contract for this use case.
+ */
+public interface I${useCaseName}UseCase {
+<#list operations as operation>
+
+  ${operation.signature};
+</#list>
+}
+<#else>
+<#-- Plugins before 1.4.0 do not send the operations -->
 import java.util.List;
 import java.util.Optional;
 
@@ -34,3 +53,4 @@ public interface I${useCaseName}UseCase {
    */
   void delete(String id);
 }
+</#if>
