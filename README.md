@@ -159,6 +159,34 @@ Desde el plugin 1.2.0, `generateEntity` genera un agregado con las plantillas de
 
 El diseño completo (DDD, BIAN e ISO 20022) está en el [repositorio core](https://github.com/somospragma/backend-architecture-design-archetype-generator-core/blob/main/docs/design/ddd-bian-iso20022.md).
 
+## 🏦 Estándares opcionales
+
+DDD va siempre; los estándares (ISO 20022, BIAN) son opcionales e independientes entre sí. Desde el plugin 1.3.0 cada uno vive en `templates/standards/<nombre>/` y se ofrece si está en `templates/standards/index.yml`. Hoy la lista está vacía: el mecanismo está listo y los estándares llegan en las siguientes fases del [diseño](https://github.com/somospragma/backend-architecture-design-archetype-generator-core/blob/main/docs/design/ddd-bian-iso20022.md).
+
+Un estándar se define en su `standard.yml`:
+
+```yaml
+files:
+  - source: domain/Iban.java.ftl      # relativo a standards/<nombre>/
+    layer: domain                     # domain, infrastructure o test
+    package: shared.iso20022          # opcional, debajo del paquete de la capa
+dependencies:
+  - layer: infrastructure             # infrastructure o test, nunca domain
+    group: com.example
+    artifact: messages
+    versionRef: messages              # alias de versions.yml; sin él, la versión la da un BOM
+```
+
+El plugin ubica cada capa según la arquitectura del proyecto:
+
+| Capa | Paquete | Módulo |
+|---|---|---|
+| `domain` | El del modelo (`domain.model`) | El del modelo de dominio |
+| `infrastructure` | `<base>.infrastructure.standards` | El de la aplicación; en `hexagonal-multi-granular`, `infrastructure/helpers` |
+| `test` | `<base>` | Las pruebas del módulo de la aplicación |
+
+Las plantillas reciben las variables del proyecto más `packageName` (el paquete del archivo), `modelPackage`, `infrastructurePackage` y `standards` (los estándares activos). Las plantillas del proyecto base también reciben `standards`; con un plugin anterior a 1.3.0 no existe, así que léelo con un valor por defecto: `<#if (standards![])?seq_contains("iso20022")>`.
+
 ## 🤝 Contribuir
 
 ### Agregar un Nuevo Adaptador

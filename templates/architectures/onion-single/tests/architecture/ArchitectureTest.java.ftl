@@ -6,6 +6,7 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.library.Architectures.onionArchitecture;
 
 /**
@@ -45,6 +46,8 @@ class ArchitectureTest {
             .adapter("entrypoints", "..infrastructure.entrypoints..")
             .adapter("drivenadapters", "..infrastructure.drivenadapters..")
             .withOptionalLayers(true)
+            // Optional standards translate their messages to the domain model
+            .ignoreDependency(resideInAPackage("..infrastructure.standards.."), resideInAPackage("..domain.model.."))
             .because("In onion architecture every ring may only depend on the rings inside it, "
                 + "and adapters must not know each other")
             .check(classes);
