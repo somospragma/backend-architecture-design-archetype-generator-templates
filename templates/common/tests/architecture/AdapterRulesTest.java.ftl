@@ -11,6 +11,8 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import static com.tngtech.archunit.base.DescribedPredicate.alwaysTrue;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
@@ -77,6 +79,8 @@ class AdapterRulesTest {
             .matching("..infrastructure.(*).(*)..")
             .namingSlices("$1 adapter $2")
             .should().notDependOnEachOther()
+            // Optional standards are translation code any adapter may use
+            .ignoreDependency(alwaysTrue(), resideInAPackage("..infrastructure.standards.."))
             .allowEmptyShould(true)
             .because("Each adapter is self-contained, so it can be replaced or removed on its own")
             .check(classes);
