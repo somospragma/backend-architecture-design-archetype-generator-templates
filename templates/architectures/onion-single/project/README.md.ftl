@@ -197,7 +197,7 @@ OrderController (in)
 
 ### Generate Use Case
 ```bash
-./gradlew generateUseCase --name=CreateOrder --packageName=${basePackage}.core.application.port.in --methods=execute:Order:request:CreateOrderRequest
+./gradlew generateUseCase --name=CreateOrder --methods=execute:Order:order:Order
 ```
 
 ### Generate Entity

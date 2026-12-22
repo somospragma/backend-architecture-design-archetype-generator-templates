@@ -57,7 +57,7 @@ src/main/java/${basePackage?replace('.', '/')}/
 
 ### Generate Use Case
 ```bash
-./gradlew generateUseCase --name=CreateOrder --packageName=${basePackage}.domain.port.in --methods=execute:Order:request:CreateOrderRequest
+./gradlew generateUseCase --name=CreateOrder --methods=execute:Order:order:Order
 ```
 
 ### Generate Entity

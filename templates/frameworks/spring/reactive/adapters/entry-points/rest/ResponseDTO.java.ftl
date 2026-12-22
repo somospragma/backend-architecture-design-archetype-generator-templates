@@ -1,3 +1,5 @@
+<#-- With routes the records are in the handler, one per type -->
+<#if !routes??>
 package ${packageName};
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -18,3 +20,4 @@ public record ${controllerName}ResponseDTO(
     // TODO: Add more fields as needed
 ) {
 }
+</#if>

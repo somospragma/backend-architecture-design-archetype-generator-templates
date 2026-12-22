@@ -105,12 +105,26 @@ if gw help --task generateValueObject > "$logs/ddd-probe.log" 2>&1; then
 else
   step entity gw generateEntity --name=Product --fields=name:String,price:Double
 fi
-step usecase gw generateUseCase --name=CreateProduct --methods=execute:Product:product:Product
+# Several signatures: domain types, collections, JDK types and no return value
+step usecase gw generateUseCase --name=CreateProduct \
+  "--methods=execute:Product:product:Product|findById:Optional<Product>:id:UUID|findAll:List<Product>:minPrice:BigDecimal:page:int|delete:void:id:UUID"
+
+# Plugins with typed operations (1.4.0+) generate the methods and routes asked for
+typed=""
+gw help --task generateUseCase > "$logs/typed-probe.log" 2>&1 || true
+if grep -qF 'separated by |' "$logs/typed-probe.log"; then typed=1; fi
+contains() { grep -rqF --include="$1" "$2" "$project" --exclude-dir=build || { echo "$1 does not contain: $2"; return 1; }; }
+if [[ -n $typed ]]; then
+  step usecase-signature contains '*CreateProductUseCase.java' 'delete(UUID id)'
+fi
 
 input_adapter() {
   local type=$1 endpoints=()
-  [[ $type == rest ]] && endpoints=(--endpoints=/products:POST:execute:Product:product:BODY:Product)
+  [[ $type == rest ]] && endpoints=("--endpoints=/products:POST:execute:Product:product:BODY:Product|/products/{id}:GET:findById:Product:id:PATH:UUID|/products:GET:findAll:List<Product>:minPrice:QUERY:BigDecimal:page:QUERY:int|/products/{id}/prices/{priceId}:PUT:execute:Product:product:BODY:List<Price>|/products/{id}:DELETE:delete:void")
   step "$type" gw generateInputAdapter --name="Product${type//-/}" --type="$type" --useCase=CreateProduct ${endpoints[@]+"${endpoints[@]}"}
+  if [[ $type == rest && -n $typed ]]; then
+    step rest-routes contains 'Productrest*.java' '"/products/{id}/prices/{priceId}"'
+  fi
 }
 output_adapter() {
   local type=$1
