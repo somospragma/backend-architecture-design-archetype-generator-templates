@@ -163,6 +163,8 @@ El diseño completo (DDD, BIAN e ISO 20022) está en el [repositorio core](https
 
 DDD va siempre; los estándares (ISO 20022, BIAN) son opcionales e independientes entre sí. Desde el plugin 1.3.0 cada uno vive en `templates/standards/<nombre>/` y se ofrece si está en `templates/standards/index.yml`. Disponible: `iso20022` ([guía](https://github.com/somospragma/backend-architecture-design-archetype-generator-core/blob/main/docs/iso20022.md)). BIAN llega en la siguiente fase del [diseño](https://github.com/somospragma/backend-architecture-design-archetype-generator-core/blob/main/docs/design/ddd-bian-iso20022.md).
 
+El catálogo de BIAN v14 ya está en `templates/standards/bian/catalog/`: un `index.yml` con los 258 service domains y un archivo por cada uno, con sus agregados, operaciones, rutas y tipos ISO 20022. Ningún comando del plugin lo usa todavía. No se edita a mano: lo genera `python3 scripts/bian/build-catalog.py` (necesita PyYAML) a partir de las especificaciones oficiales, fijadas a un commit. Con `--check` solo comprueba que esté al día. 16 service domains no publican operaciones y tres (`FiduciaryAgreement`, `InteractiveHelp`, `PartyAssetDirectory`) no tienen control record.
+
 Un estándar se define en su `standard.yml`:
 
 ```yaml

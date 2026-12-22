@@ -17,3 +17,10 @@ Repository:
 
 This product includes software developed at Pragma S.A.
 Contributions from the community are welcome under the terms of the Apache License 2.0.
+
+The BIAN catalog in templates/standards/bian/catalog is derived from the
+"BIAN Service Domain" OpenAPI specifications, release 14.0.0, published by
+BIAN (Banking Industry Architecture Network) at
+https://github.com/bian-official/public under the Apache License, Version 2.0.
+It keeps names, descriptions, aggregates, operations, routes and the ISO 20022
+types they use, reorganized by scripts/bian/build-catalog.py.
