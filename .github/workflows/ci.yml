@@ -90,6 +90,16 @@ jobs:
       plugin: core-main
       scan: true
 
+  start:
+    name: Build · applications start
+    needs: [secrets, workflows]
+    uses: ./.github/workflows/generation.yml
+    permissions:
+      contents: read
+    with:
+      mode: start
+      plugin: core-main
+
   build-released:
     name: Build · released plugin
     # Off until the first plugin release that reads templates tags (repository
@@ -106,7 +116,7 @@ jobs:
   approval:
     name: Approval · release to ${{ github.base_ref }}
     if: ${{ !failure() && !cancelled() && github.event_name == 'pull_request' }}
-    needs: [build, build-released]
+    needs: [build, start, build-released]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: promote
@@ -119,7 +129,7 @@ jobs:
   ci-ok:
     # Single required check for rulesets
     if: always()
-    needs: [contract, secrets, workflows, build, build-released, approval]
+    needs: [contract, secrets, workflows, build, start, build-released, approval]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}
