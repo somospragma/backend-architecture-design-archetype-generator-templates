@@ -3,6 +3,8 @@ package ${packageName};
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration;
@@ -48,22 +50,44 @@ class ${adapterName}KafkaProducerTest {
     @Test
     void sendsOnlyWhenSubscribedAndLeavesTheProducerThread() {
         AtomicReference<String> thread = new AtomicReference<>();
-        Mono<?> never = producer.send("1", "not sent");
-        assertThat(never).isNotNull();
-
-        StepVerifier.create(producer.send("1", "sent", Map.of("origin", "test"))
-                        .doOnNext(metadata -> thread.set(Thread.currentThread().getName())))
-                .assertNext(metadata -> assertThat(metadata.topic()).isEqualTo(TOPIC))
-                .verifyComplete();
-
-        assertThat(thread.get()).startsWith("parallel");
         try (Consumer<String, String> consumer = consumerFactory.createConsumer("test", "test")) {
-            broker.consumeFromAnEmbeddedTopic(consumer, TOPIC);
+            broker.consumeFromAnEmbeddedTopic(consumer, true, TOPIC);
+
+            Mono<?> neverSubscribed = producer.send("1", "not sent");
+            assertThat(neverSubscribed).isNotNull();
+            StepVerifier.create(producer.send("1", "sent", Map.of("origin", "test"))
+                            .doOnNext(metadata -> thread.set(Thread.currentThread().getName())))
+                    .assertNext(metadata -> assertThat(metadata.topic()).isEqualTo(TOPIC))
+                    .verifyComplete();
+
+            assertThat(thread.get()).startsWith("parallel");
             ConsumerRecord<String, String> received = KafkaTestUtils.getSingleRecord(consumer, TOPIC);
             assertThat(received.key()).isEqualTo("1");
             assertThat(received.value()).isEqualTo("sent");
             assertThat(new String(received.headers().lastHeader("origin").value(), StandardCharsets.UTF_8))
                     .isEqualTo("test");
+        }
+    }
+
+    /** The build replaces the Snappy and LZ4 versions of kafka-clients: they must still work. */
+    @ParameterizedTest
+    @ValueSource(strings = {"snappy", "lz4"})
+    void sendsCompressedMessages(String compression) {
+        var factory = new DefaultKafkaProducerFactory<String, String>(Map.of(
+                "bootstrap.servers", broker.getBrokersAsString(),
+                "compression.type", compression,
+                "key.serializer", "org.apache.kafka.common.serialization.StringSerializer",
+                "value.serializer", "org.apache.kafka.common.serialization.StringSerializer"));
+        String payload = compression.repeat(500);
+        try (Consumer<String, String> consumer = consumerFactory.createConsumer("test-" + compression, "test")) {
+            broker.consumeFromAnEmbeddedTopic(consumer, true, TOPIC);
+            var compressed = new ${adapterName}KafkaProducer(new KafkaTemplate<>(factory), TOPIC);
+
+            StepVerifier.create(compressed.send("1", payload)).expectNextCount(1).verifyComplete();
+
+            assertThat(KafkaTestUtils.getSingleRecord(consumer, TOPIC).value()).isEqualTo(payload);
+        } finally {
+            factory.destroy();
         }
     }
 
