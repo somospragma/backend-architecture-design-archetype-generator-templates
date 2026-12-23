@@ -194,7 +194,8 @@ starts() {
   java -jar "$jar" --server.port="$port" &
   pid=$!
   for _ in $(seq 60); do
-    if curl -s -o /dev/null "localhost:$port/actuator/health"; then ready=1; break; fi
+    # Spring opens the port before it is ready, and health answers 503 meanwhile
+    if curl -sf -o /dev/null "localhost:$port/actuator/health"; then ready=1; break; fi
     kill -0 "$pid" 2>/dev/null || break
     sleep 1
   done
@@ -202,7 +203,8 @@ starts() {
     expect 200 "localhost:$port/actuator/health" || status=1
     expect 404 "localhost:$port/this-route-does-not-exist" || status=1
   else
-    echo "The application did not start"
+    echo "The application did not start or is not healthy:"
+    curl -s "localhost:$port/actuator/health" || true
     status=1
   fi
   kill "$pid" 2>/dev/null || true
