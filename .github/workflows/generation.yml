@@ -67,10 +67,13 @@ jobs:
             full|negative)
               matrix=$(yq -o=json '{"architecture": [.architectures[].name], "paradigm": ["imperative", "reactive"]}' templates/architectures/index.yml) ;;
             isolated)
-              matrix=$(jq -n \
-                --argjson out "$(jq '[.adapters[].name | "out:" + .]' $adapters/imperative/adapters/driven-adapters/index.json)" \
-                --argjson in "$(jq '[.adapters[].name | "in:" + .]' $adapters/imperative/adapters/entry-points/index.json)" \
-                '{architecture: ["hexagonal-single"], paradigm: ["imperative", "reactive"], only: ($out + $in)}') ;;
+              # Each paradigm has its own list of adapters
+              matrix=$(for paradigm in imperative reactive; do
+                jq --arg paradigm "$paradigm" --arg kind out '.adapters[] | {architecture: "hexagonal-single", paradigm: $paradigm, only: ($kind + ":" + .name)}' \
+                  "$adapters/$paradigm/adapters/driven-adapters/index.json"
+                jq --arg paradigm "$paradigm" --arg kind in '.adapters[] | {architecture: "hexagonal-single", paradigm: $paradigm, only: ($kind + ":" + .name)}' \
+                  "$adapters/$paradigm/adapters/entry-points/index.json"
+              done | jq -s '{include: .}') ;;
             start)
               matrix=$(yq -o=json '{"architecture": [.architectures[].name], "paradigm": ["imperative", "reactive"], "only": ["in:rest"]}' templates/architectures/index.yml) ;;
             *) echo "::error::Unknown mode $MODE"; exit 1 ;;

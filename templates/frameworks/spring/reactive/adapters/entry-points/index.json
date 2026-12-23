@@ -35,6 +35,14 @@
       "version": "1.0.0"
     },
     {
+      "name": "kafka-consumer",
+      "displayName": "Kafka Consumer",
+      "description": "Consumidor reactivo de Kafka con Spring for Apache Kafka: orden por partición, reintentos y dead letter topic",
+      "type": "entry-point",
+      "status": "stable",
+      "version": "1.0.0"
+    },
+    {
       "name": "scheduled",
       "displayName": "Scheduled Task",
       "description": "Tarea programada usando Spring Scheduling con soporte reactivo",

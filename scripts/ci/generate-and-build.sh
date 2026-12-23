@@ -118,10 +118,31 @@ if [[ -n $typed ]]; then
   step usecase-signature contains '*CreateProductUseCase.java' 'delete(UUID id)'
 fi
 
+# Kafka adapters bring tests of their behavior (order, retries, dead letters) against
+# an in-memory broker: the build runs them
+render_test() {
+  local template=$1 class=$2 name=$3 source package target
+  source=$(find "$project" -path '*/src/main/java/*' -name "$class.java")
+  [[ -f $source ]] || { echo "Expected one $class.java, found: $source"; return 1; }
+  package=$(sed -n 's/^package \(.*\);/\1/p' "$source")
+  target="${source%%/src/main/java/*}/src/test/java/${source#*/src/main/java/}"
+  target="${target%.java}Test.java"
+  mkdir -p "$(dirname "$target")"
+  python3 "$(dirname "${BASH_SOURCE[0]}")/render-test.py" "$package" "$name" < "$template" > "$target" || return 1
+  echo "$target"
+}
+behavior_tests=()
+kafka_test() {
+  local dir=$1 type=$2 suffix=$3 name="Product${2//-/}"
+  behavior_tests+=("$name${suffix}Test")
+  step "$type-test" render_test "$adapters_dir/$dir/$type/Test.java.ftl" "$name$suffix" "$name"
+}
+
 input_adapter() {
   local type=$1 endpoints=()
   [[ $type == rest ]] && endpoints=("--endpoints=/products:POST:execute:Product:product:BODY:Product|/products/{id}:GET:findById:Product:id:PATH:UUID|/products:GET:findAll:List<Product>:minPrice:QUERY:BigDecimal:page:QUERY:int|/products/{id}/prices/{priceId}:PUT:execute:Product:product:BODY:List<Price>|/products/{id}:DELETE:delete:void")
   step "$type" gw generateInputAdapter --name="Product${type//-/}" --type="$type" --useCase=CreateProduct ${endpoints[@]+"${endpoints[@]}"}
+  if [[ $type == kafka-consumer ]]; then kafka_test entry-points "$type" KafkaConsumer; fi
   if [[ $type == rest && -n $typed ]]; then
     step rest-routes contains 'Productrest*.java' '"/products/{id}/prices/{priceId}"'
   fi
@@ -129,6 +150,7 @@ input_adapter() {
 output_adapter() {
   local type=$1
   step "$type" gw generateOutputAdapter --name="Product${type//-/}" --entity=Product --type="$type"
+  if [[ $type == kafka-producer ]]; then kafka_test driven-adapters "$type" KafkaProducer; fi
 }
 
 if [[ -n $only ]]; then
@@ -146,6 +168,17 @@ fi
 # covered by their own jobs, not here.
 step build gw build -x pitest -x dependencyCheckAnalyze
 
+# A test in the wrong place would leave the build green without running
+tests_ran() {
+  local test report
+  for test in "$@"; do
+    report=$(find "$project" -path '*/build/test-results/*' -name "TEST-*.$test.xml")
+    [[ -f $report ]] || { echo "$test did not run"; return 1; }
+    grep -m 1 '<testsuite ' "$report"
+  done
+}
+if [[ ${#behavior_tests[@]} -gt 0 ]]; then step behavior-tests-ran tests_ran "${behavior_tests[@]}"; fi
+
 # Compiling is not enough: start the application and call it. Only the REST
 # project can start alone; the other adapters need a database or a broker.
 expect() {
@@ -161,7 +194,8 @@ starts() {
   java -jar "$jar" --server.port="$port" &
   pid=$!
   for _ in $(seq 60); do
-    if curl -s -o /dev/null "localhost:$port/actuator/health"; then ready=1; break; fi
+    # Spring opens the port before it is ready, and health answers 503 meanwhile
+    if curl -sf -o /dev/null "localhost:$port/actuator/health"; then ready=1; break; fi
     kill -0 "$pid" 2>/dev/null || break
     sleep 1
   done
@@ -169,7 +203,8 @@ starts() {
     expect 200 "localhost:$port/actuator/health" || status=1
     expect 404 "localhost:$port/this-route-does-not-exist" || status=1
   else
-    echo "The application did not start"
+    echo "The application did not start or is not healthy:"
+    curl -s "localhost:$port/actuator/health" || true
     status=1
   fi
   kill "$pid" 2>/dev/null || true
