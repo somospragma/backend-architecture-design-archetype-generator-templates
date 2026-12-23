@@ -125,14 +125,16 @@ render_test() {
   source=$(find "$project" -path '*/src/main/java/*' -name "$class.java")
   [[ -f $source ]] || { echo "Expected one $class.java, found: $source"; return 1; }
   package=$(sed -n 's/^package \(.*\);/\1/p' "$source")
-  target="${source/\/src\/main\/java\//\/src\/test\/java\/}"
+  target="${source%%/src/main/java/*}/src/test/java/${source#*/src/main/java/}"
   target="${target%.java}Test.java"
   mkdir -p "$(dirname "$target")"
   python3 "$(dirname "${BASH_SOURCE[0]}")/render-test.py" "$package" "$name" < "$template" > "$target" || return 1
   echo "$target"
 }
+behavior_tests=()
 kafka_test() {
   local dir=$1 type=$2 suffix=$3 name="Product${2//-/}"
+  behavior_tests+=("$name${suffix}Test")
   step "$type-test" render_test "$adapters_dir/$dir/$type/Test.java.ftl" "$name$suffix" "$name"
 }
 
@@ -165,6 +167,17 @@ fi
 # Quality gates of the generated project that need network or take minutes are
 # covered by their own jobs, not here.
 step build gw build -x pitest -x dependencyCheckAnalyze
+
+# A test in the wrong place would leave the build green without running
+tests_ran() {
+  local test report
+  for test in "$@"; do
+    report=$(find "$project" -path '*/build/test-results/*' -name "TEST-*.$test.xml")
+    [[ -f $report ]] || { echo "$test did not run"; return 1; }
+    grep -m 1 '<testsuite ' "$report"
+  done
+}
+if [[ ${#behavior_tests[@]} -gt 0 ]]; then step behavior-tests-ran tests_ran "${behavior_tests[@]}"; fi
 
 # Compiling is not enough: start the application and call it. Only the REST
 # project can start alone; the other adapters need a database or a broker.
