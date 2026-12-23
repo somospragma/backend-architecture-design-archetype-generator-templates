@@ -120,10 +120,20 @@ fi
 
 # Kafka adapters bring tests of their behavior (order, retries, dead letters) against
 # an in-memory broker: the build runs them
+render_test() {
+  local template=$1 class=$2 name=$3 source package target
+  source=$(find "$project" -path '*/src/main/java/*' -name "$class.java")
+  [[ -f $source ]] || { echo "Expected one $class.java, found: $source"; return 1; }
+  package=$(sed -n 's/^package \(.*\);/\1/p' "$source")
+  target="${source/\/src\/main\/java\//\/src\/test\/java\/}"
+  target="${target%.java}Test.java"
+  mkdir -p "$(dirname "$target")"
+  python3 "$(dirname "${BASH_SOURCE[0]}")/render-test.py" "$package" "$name" < "$template" > "$target" || return 1
+  echo "$target"
+}
 kafka_test() {
-  local dir=$1 type=$2 suffix=$3
-  step "$type-test" "$(dirname "${BASH_SOURCE[0]}")/render-test.py" \
-    "$adapters_dir/$dir/$type" "$project" "Product${type//-/}" "$suffix"
+  local dir=$1 type=$2 suffix=$3 name="Product${2//-/}"
+  step "$type-test" render_test "$adapters_dir/$dir/$type/Test.java.ftl" "$name$suffix" "$name"
 }
 
 input_adapter() {
