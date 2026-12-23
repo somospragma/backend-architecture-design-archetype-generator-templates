@@ -415,6 +415,7 @@ Ver [CONTRIBUTING.md](CONTRIBUTING.md) para más detalles.
 | **GraphQL** | ✅ Disponible | API GraphQL con Spring for GraphQL (queries, mutations, subscriptions) |
 | **gRPC** | ✅ Disponible | Servicios gRPC con ReactorStub para alto rendimiento |
 | **SQS Consumer** | ✅ Disponible | Consumidor de mensajes SQS con Spring Cloud AWS |
+| **Kafka Consumer** | ✅ Disponible | Consumidor por lotes con Spring for Apache Kafka: orden por partición, reintentos y DLT |
 | **Scheduled** | ✅ Disponible | Tareas programadas con Spring Scheduling |
 
 #### Driven Adapters (Adaptadores de Salida)
@@ -426,6 +427,19 @@ Ver [CONTRIBUTING.md](CONTRIBUTING.md) para más detalles.
 | **HTTP Client** | ✅ Disponible | Cliente HTTP con WebClient |
 | **DynamoDB** | ✅ Disponible | Base de datos NoSQL de AWS con DynamoDbAsyncClient |
 | **SQS Producer** | ✅ Disponible | Productor de mensajes SQS con SqsAsyncClient |
+| **Kafka Producer** | ✅ Disponible | Productor con `KafkaTemplate` envuelto en `Mono` |
+
+#### Cómo funciona el consumidor de Kafka
+
+Usa Spring for Apache Kafka, no Reactor Kafka, que ya no se mantiene. El `@KafkaListener` recibe un lote y devuelve un solo `Mono`:
+
+- **Orden:** los mensajes de una partición se procesan uno tras otro, y las particiones, en paralelo.
+- **Confirmación:** el lote se confirma cuando termina el `Mono`. Hasta entonces no llegan más mensajes.
+- **Errores:** cada mensaje se reintenta y, si no se puede procesar, va al topic `dlt-topic` con el error en las cabeceras. `isRetryable` decide qué errores no se reintentan.
+- **Sin pérdidas:** si el `Mono` termina en error, Spring Kafka confirma el lote de todos modos. Por eso, si la DLT no está disponible, el consumidor insiste y se queda detenido en vez de seguir. Crea ese topic junto con los demás.
+- **Tiempo límite:** `timeout` corta un intento que no termina. Sin él, el consumidor se quedaría parado sin que Kafka lo notara.
+- **Repetidos:** la entrega es "al menos una vez". Un reinicio o un rebalanceo repite el lote, así que `process` tiene que ser idempotente.
+- **Lotes:** un mensaje lento retrasa la confirmación de todo su lote. Si te pasa, baja `spring.kafka.consumer.max-poll-records`.
 
 ### Spring Imperative (MVC)
 
@@ -490,7 +504,8 @@ Ver [CONTRIBUTING.md](CONTRIBUTING.md) para más detalles.
 - ✅ Scheduled (Spring Imperative)
 
 **Q3 2026**
-- 🔜 Kafka Producer/Consumer (Spring Reactive + Imperative)
+- ✅ Kafka Producer/Consumer (Spring Reactive)
+- 🔜 Kafka Producer/Consumer (Spring Imperative)
 - 🔜 WebSocket (Spring Reactive + Imperative)
 - 🔜 Quarkus Reactive (todos los adaptadores)
 

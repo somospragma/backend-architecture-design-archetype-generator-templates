@@ -49,6 +49,14 @@
       "type": "driven-adapter",
       "status": "stable",
       "version": "1.0.0"
+    },
+    {
+      "name": "kafka-producer",
+      "displayName": "Kafka Producer",
+      "description": "Productor reactivo de Kafka con Spring for Apache Kafka",
+      "type": "driven-adapter",
+      "status": "stable",
+      "version": "1.0.0"
     }
   ]
 }

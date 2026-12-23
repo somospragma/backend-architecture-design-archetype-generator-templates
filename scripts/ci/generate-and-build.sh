@@ -118,10 +118,19 @@ if [[ -n $typed ]]; then
   step usecase-signature contains '*CreateProductUseCase.java' 'delete(UUID id)'
 fi
 
+# Kafka adapters bring tests of their behavior (order, retries, dead letters) against
+# an in-memory broker: the build runs them
+kafka_test() {
+  local dir=$1 type=$2 suffix=$3
+  step "$type-test" "$(dirname "${BASH_SOURCE[0]}")/render-test.py" \
+    "$adapters_dir/$dir/$type" "$project" "Product${type//-/}" "$suffix"
+}
+
 input_adapter() {
   local type=$1 endpoints=()
   [[ $type == rest ]] && endpoints=("--endpoints=/products:POST:execute:Product:product:BODY:Product|/products/{id}:GET:findById:Product:id:PATH:UUID|/products:GET:findAll:List<Product>:minPrice:QUERY:BigDecimal:page:QUERY:int|/products/{id}/prices/{priceId}:PUT:execute:Product:product:BODY:List<Price>|/products/{id}:DELETE:delete:void")
   step "$type" gw generateInputAdapter --name="Product${type//-/}" --type="$type" --useCase=CreateProduct ${endpoints[@]+"${endpoints[@]}"}
+  if [[ $type == kafka-consumer ]]; then kafka_test entry-points "$type" KafkaConsumer; fi
   if [[ $type == rest && -n $typed ]]; then
     step rest-routes contains 'Productrest*.java' '"/products/{id}/prices/{priceId}"'
   fi
@@ -129,6 +138,7 @@ input_adapter() {
 output_adapter() {
   local type=$1
   step "$type" gw generateOutputAdapter --name="Product${type//-/}" --entity=Product --type="$type"
+  if [[ $type == kafka-producer ]]; then kafka_test driven-adapters "$type" KafkaProducer; fi
 }
 
 if [[ -n $only ]]; then

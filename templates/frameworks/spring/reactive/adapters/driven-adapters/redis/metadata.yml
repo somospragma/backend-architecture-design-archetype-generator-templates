@@ -28,6 +28,8 @@ buildConfiguration: |
   // embedded-redis (tests) brings old Guava and commons-io with known vulnerabilities
   rootProject.allprojects {
       configurations.configureEach {
+          // Also from embedded-redis: it replaces Logback and no @SpringBootTest starts
+          exclude(group = "org.slf4j", module = "slf4j-simple")
           resolutionStrategy.eachDependency {
               when {
                   requested.group == "com.google.guava" && requested.name == "guava" ->
