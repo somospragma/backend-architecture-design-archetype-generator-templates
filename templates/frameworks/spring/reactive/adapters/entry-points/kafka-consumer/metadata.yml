@@ -16,10 +16,11 @@ testDependencies:
 applicationPropertiesTemplate: application-properties.yml.ftl
 
 buildConfiguration: |
-  // kafka-clients brings Snappy and LZ4 versions with known vulnerabilities
+  // Spring Boot brings Kafka, Snappy and LZ4 versions with known vulnerabilities
   rootProject.allprojects {
       configurations.configureEach {
           resolutionStrategy.eachDependency {
+              if (requested.group == "org.apache.kafka") useVersion("${versions.libraries["kafka"]}")
               if (requested.group == "org.xerial.snappy") useVersion("${versions.libraries["snappy"]}")
               if (requested.group == "at.yawk.lz4") useVersion("${versions.libraries["lz4"]}")
           }
