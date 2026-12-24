@@ -55,6 +55,7 @@ libraries:
   guava: "33.7.2-jre"
   scram: "3.4"
   commons-io: "2.22.0"
+  kafka: "4.2.2"
   snappy: "1.1.10.13"
   lz4: "1.11.4"
   # Forced on the build classpath (buildscript): dependency-check brings older ones
