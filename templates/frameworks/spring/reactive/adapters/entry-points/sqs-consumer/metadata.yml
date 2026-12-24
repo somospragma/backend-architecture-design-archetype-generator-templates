@@ -15,9 +15,6 @@ testDependencies:
     artifact: elasticmq-rest-sqs_2.13
     versionRef: elasticmq
     scope: test
-  - group: org.junit.platform
-    artifact: junit-platform-launcher
-    scope: test
   - group: org.awaitility
     artifact: awaitility
     scope: test

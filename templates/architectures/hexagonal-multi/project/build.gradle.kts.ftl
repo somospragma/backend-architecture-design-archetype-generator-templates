@@ -46,9 +46,12 @@ subprojects {
         compileOnly(catalog.findLibrary("lombok").get())
         annotationProcessor(catalog.findLibrary("lombok").get())
 
-        // Testing
+        // Testing. The Spring Boot BOM gives the versions, only to the tests: production code
+        // of the modules without Spring does not see it
+        testImplementation(platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES))
         testImplementation(catalog.findLibrary("spring-boot-starter-test").get())
         testImplementation(catalog.findLibrary("archunit-junit5").get())
+        testRuntimeOnly(catalog.findLibrary("junit-platform-launcher").get())
     }
 
     tasks.test {
