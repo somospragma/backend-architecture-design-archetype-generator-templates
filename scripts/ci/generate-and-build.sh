@@ -179,6 +179,47 @@ tests_ran() {
 }
 if [[ ${#behavior_tests[@]} -gt 0 ]]; then step behavior-tests-ran tests_ran "${behavior_tests[@]}"; fi
 
+# A module nobody wrote a test for hides a broken test setup (no JUnit launcher, a
+# dependency without version): run a trivial test in every module
+modules_run_tests() {
+  local modules module source probes=() status=0
+  modules=$(find "$project" -mindepth 2 -name build.gradle.kts -not -path '*/build/*' -exec dirname {} \; | sort)
+  [[ -n $modules ]] || modules=$project
+  while IFS= read -r module; do
+    source="$module/src/test/java/com/pragma/ci/ModuleProbeTest.java"
+    mkdir -p "$(dirname "$source")"
+    cat > "$source" <<'EOF'
+package com.pragma.ci;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+
+class ModuleProbeTest {
+
+    @Test
+    void runs() {
+        assertThat(1 + 1).isEqualTo(2);
+    }
+}
+EOF
+    probes+=("$source")
+  done <<< "$modules"
+  gw test --continue --tests com.pragma.ci.ModuleProbeTest || status=1
+  while IFS= read -r module; do
+    if grep -qs '<testsuite .*tests="1" skipped="0" failures="0" errors="0"' \
+      "$module/build/test-results/test/TEST-com.pragma.ci.ModuleProbeTest.xml"; then
+      echo "${module#"$project"/}: runs tests"
+    else
+      echo "${module#"$project"/}: CANNOT RUN TESTS"
+      status=1
+    fi
+  done <<< "$modules"
+  rm -f "${probes[@]}"
+  return $status
+}
+step modules-run-tests modules_run_tests
+
 # Compiling is not enough: start the application and call it. Only the REST
 # project can start alone; the other adapters need a database or a broker.
 expect() {

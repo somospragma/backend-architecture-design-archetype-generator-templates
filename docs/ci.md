@@ -22,7 +22,7 @@ La matriz sale de `architectures/index.yml` y de los `index.json` de adapters. U
 
 | Modo | Proyectos | Qué prueba |
 |---|---|---|
-| `full` | cada arquitectura × paradigma | entidad, caso de uso y todos los adapters en el mismo proyecto; `build` con tests |
+| `full` | cada arquitectura × paradigma | entidad, caso de uso y todos los adapters en el mismo proyecto; `build` con tests, y una prueba trivial en cada módulo para comprobar que todos pueden ejecutar pruebas |
 | `start` | cada arquitectura × paradigma, solo con `rest` | que la aplicación arranque, `/actuator/health` responda 200 y una ruta inexistente 404 |
 | `isolated` | `hexagonal-single` × paradigma × adapter | que cada adapter compile y pase sus tests solo |
 | `negative` | cada arquitectura × paradigma | que se rechacen un dominio con Spring, un caso de uso que usa un adapter y, en reactivo, un `block()` |
