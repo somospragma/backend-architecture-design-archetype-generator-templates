@@ -414,7 +414,7 @@ Ver [CONTRIBUTING.md](CONTRIBUTING.md) para más detalles.
 | **REST API** | ✅ Disponible | Controladores REST con WebFlux (Handler + Router funcional) |
 | **GraphQL** | ✅ Disponible | API GraphQL con Spring for GraphQL (queries, mutations, subscriptions) |
 | **gRPC** | ✅ Disponible | Servicios gRPC con ReactorStub para alto rendimiento |
-| **SQS Consumer** | ✅ Disponible | Consumidor de mensajes SQS con Spring Cloud AWS |
+| **SQS Consumer** | ✅ Disponible | Consumidor de mensajes SQS con Spring Cloud AWS: borra el mensaje solo cuando termina de procesarlo |
 | **Kafka Consumer** | ✅ Disponible | Consumidor por lotes con Spring for Apache Kafka: orden por partición, reintentos y DLT |
 | **Scheduled** | ✅ Disponible | Tareas programadas con Spring Scheduling |
 

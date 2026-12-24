@@ -11,13 +11,12 @@ dependencies:
     versionRef: aws-sdk
 
 testDependencies:
-  - group: org.testcontainers
-    artifact: localstack
-    versionRef: testcontainers
+  - group: org.elasticmq
+    artifact: elasticmq-rest-sqs_2.13
+    versionRef: elasticmq
     scope: test
-  - group: org.testcontainers
-    artifact: junit-jupiter
-    versionRef: testcontainers
+  - group: org.junit.platform
+    artifact: junit-platform-launcher
     scope: test
   - group: org.awaitility
     artifact: awaitility
