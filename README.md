@@ -450,6 +450,7 @@ Usa Spring for Apache Kafka, no Reactor Kafka, que ya no se mantiene. El `@Kafka
 | **GraphQL** | ✅ Disponible | API GraphQL con Spring for GraphQL (síncrono) |
 | **gRPC** | ✅ Disponible | Servicios gRPC con BlockingStub |
 | **SQS Consumer** | ✅ Disponible | Consumidor de mensajes SQS síncrono |
+| **Kafka Consumer** | ✅ Disponible | Consumidor con Spring for Apache Kafka: orden por partición, reintentos y DLT |
 | **Scheduled** | ✅ Disponible | Tareas programadas con Spring Scheduling |
 
 #### Driven Adapters (Adaptadores de Salida)
@@ -461,6 +462,19 @@ Usa Spring for Apache Kafka, no Reactor Kafka, que ya no se mantiene. El `@Kafka
 | **HTTP Client** | ✅ Disponible | Cliente HTTP con RestClient (Spring 6.1+) |
 | **DynamoDB** | ✅ Disponible | Base de datos NoSQL de AWS con DynamoDbClient |
 | **SQS Producer** | ✅ Disponible | Productor de mensajes SQS con SqsClient |
+| **Kafka Producer** | ✅ Disponible | Productor con `KafkaTemplate` que espera la confirmación del broker |
+
+#### Cómo funcionan los adaptadores imperativos de Kafka
+
+El `@KafkaListener` recibe un mensaje cada vez. De los errores se encarga Spring Kafka (`DefaultErrorHandler`), configurado en la clase `...KafkaConsumerConfig` de cada consumidor:
+
+- **Orden:** cada hilo atiende sus particiones y procesa sus mensajes uno tras otro. `concurrency` es el número de hilos; los que superen las particiones del topic quedan sin trabajo.
+- **Errores:** deja salir la excepción de `process`. El mensaje se reintenta sin dejar pasar al siguiente y, si se agotan los intentos, va al topic `dlt-topic` con el error en las cabeceras. `addNotRetryableExceptions` decide qué errores no se reintentan.
+- **Sin pérdidas:** si la DLT no está disponible, el mensaje no se confirma y vuelve a empezar. Crea ese topic junto con los demás.
+- **Varios consumidores:** cada uno tiene sus reintentos y su DLT. No declares un `DefaultErrorHandler` como bean: Spring Boot lo aplicaría a todos los consumidores o, si hay dos, a ninguno.
+- **Mensajes lentos:** un lote (`max-poll-records`) que tarda más de `max.poll.interval.ms`, 5 minutos, provoca un rebalanceo y se repite. Si te pasa, baja `max-poll-records`.
+- **Repetidos:** la entrega es "al menos una vez", así que `process` tiene que ser idempotente.
+- **Productor:** `send` vuelve cuando el broker confirma y, si no puede, lanza `KafkaException`. Con el broker caído espera como mucho lo que digan `max.block.ms` y `delivery.timeout.ms`.
 
 ### Quarkus Reactive (Mutiny)
 
@@ -505,7 +519,7 @@ Usa Spring for Apache Kafka, no Reactor Kafka, que ya no se mantiene. El `@Kafka
 
 **Q3 2026**
 - ✅ Kafka Producer/Consumer (Spring Reactive)
-- 🔜 Kafka Producer/Consumer (Spring Imperative)
+- ✅ Kafka Producer/Consumer (Spring Imperative)
 - 🔜 WebSocket (Spring Reactive + Imperative)
 - 🔜 Quarkus Reactive (todos los adaptadores)
 
